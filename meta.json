@@ -1,0 +1,6 @@
+{
+  "v": 1,
+  "alg": "PBKDF2-SHA256-AES256GCM",
+  "iterations": 200000,
+  "salt": "R/doSJvR960kp+71lpF/rQ=="
+}
