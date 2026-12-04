@@ -163,6 +163,8 @@
 
   const GROUPS = [
     ["all", "All"],
+    ["viral", "Viral B-Roll"],
+    ["holo", "AI 3D Holo"],
     ["door", "Door Flow"],
     ["wall", "Wall Flow"],
     ["cinematic", "Cinematic Zoom"],
@@ -220,6 +222,8 @@
   }
 
   function badgeClass(group) {
+    if (group === "viral") return "badge viral";
+    if (group === "holo") return "badge holo";
     if (group === "cinematic") return "badge cin";
     if (group === "real") return "badge real";
     if (group === "wall") return "badge wall";
