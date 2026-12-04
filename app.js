@@ -31,6 +31,22 @@
     showToast._t = setTimeout(() => t.classList.add("hidden"), 2200);
   }
 
+  async function copyText(str) {
+    try {
+      await navigator.clipboard.writeText(str);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = str;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+  }
+
   async function loadMeta() {
     if (meta) return meta;
     const r = await fetch("meta.json?v=" + Date.now(), { cache: "no-store" });
@@ -185,6 +201,7 @@
       btn.addEventListener("click", () => {
         activeTab = btn.dataset.tab;
         tabsEl.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b === btn));
+        btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
         renderGrid();
       });
     });
@@ -281,7 +298,7 @@
     grid.querySelectorAll("[data-copy-idx]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const f = fields[Number(btn.dataset.copyIdx)];
-        await navigator.clipboard.writeText(f.value);
+        await copyText(f.value);
         showToast("Copied " + f.label);
       });
     });
@@ -398,6 +415,9 @@
     player.load();
 
     $("#modal").classList.remove("hidden");
+    document.body.classList.add("modal-open");
+    const mb = document.querySelector(".modal-body");
+    if (mb) mb.scrollTop = 0;
     const loader = $("#playerLoader");
     const bar = $("#loaderBar");
     const ltxt = $("#loaderText");
@@ -427,6 +447,7 @@
     player.load();
     currentItem = null;
     $("#modal").classList.add("hidden");
+    document.body.classList.remove("modal-open");
   }
 
   $("#modalClose").addEventListener("click", closeModal);
@@ -480,12 +501,12 @@
   $("#downloadBtn").addEventListener("click", () => currentItem && saveOrShare(currentItem, false));
   $("#copyCapBtn").addEventListener("click", async () => {
     if (!currentItem?.caption) return;
-    await navigator.clipboard.writeText(currentItem.caption);
+    await copyText(currentItem.caption);
     showToast("Caption copied");
   });
   $("#copyDmBtn").addEventListener("click", async () => {
     if (!currentItem?.dm) return;
-    await navigator.clipboard.writeText(currentItem.dm);
+    await copyText(currentItem.dm);
     showToast("DM reply copied");
   });
 
