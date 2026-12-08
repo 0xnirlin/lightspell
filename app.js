@@ -180,6 +180,7 @@
   const GROUPS = [
     ["all", "All"],
     ["cozy", "Cozy 30s"],
+    ["cozy_tt", "Cozy TT/YT"],
     ["split", "Split-Screen"],
     ["xmas", "Christmas VO"],
     ["viral", "Viral B-Roll"],
@@ -243,6 +244,7 @@
 
   function badgeClass(group) {
     if (group === "cozy") return "badge cozy";
+    if (group === "cozy_tt") return "badge cozytt";
     if (group === "split") return "badge split";
     if (group === "xmas") return "badge xmas";
     if (group === "viral") return "badge viral";
