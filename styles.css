@@ -214,6 +214,9 @@ body.modal-open { overflow: hidden; touch-action: none; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   background: rgba(47, 191, 180, 0.14); color: var(--mint-hi);
 }
+.badge.cozy { background: rgba(243, 222, 174, 0.18); color: #f3deae; }
+.badge.split { background: rgba(192, 132, 252, 0.20); color: #d8b4fe; }
+.badge.xmas { background: rgba(244, 63, 94, 0.20); color: #fda4af; }
 .badge.viral { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; }
 .badge.holo { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
 .badge.cin { background: rgba(167, 139, 250, 0.16); color: #c4b5fd; }

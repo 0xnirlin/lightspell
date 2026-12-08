@@ -179,6 +179,9 @@
 
   const GROUPS = [
     ["all", "All"],
+    ["cozy", "Cozy 30s"],
+    ["split", "Split-Screen"],
+    ["xmas", "Christmas VO"],
     ["viral", "Viral B-Roll"],
     ["holo", "AI 3D Holo"],
     ["door", "Door Flow"],
@@ -239,6 +242,9 @@
   }
 
   function badgeClass(group) {
+    if (group === "cozy") return "badge cozy";
+    if (group === "split") return "badge split";
+    if (group === "xmas") return "badge xmas";
     if (group === "viral") return "badge viral";
     if (group === "holo") return "badge holo";
     if (group === "cinematic") return "badge cin";
