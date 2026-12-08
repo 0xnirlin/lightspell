@@ -214,6 +214,7 @@ body.modal-open { overflow: hidden; touch-action: none; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   background: rgba(47, 191, 180, 0.14); color: var(--mint-hi);
 }
+.badge.tiles { background: rgba(34, 211, 238, 0.20); color: #67e8f9; }
 .badge.cozy { background: rgba(243, 222, 174, 0.18); color: #f3deae; }
 .badge.cozytt { background: rgba(125, 211, 252, 0.18); color: #7dd3fc; }
 .badge.split { background: rgba(192, 132, 252, 0.20); color: #d8b4fe; }
