@@ -1,15 +1,245 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const KEY_STORAGE = "ls_vault_rawkey_v1";
+  const USED_CAP_STORAGE = "ls_used_captions_v1";
 
   let cryptoKey = null;
   let meta = null;
   let catalog = null;
   let activeTab = "all";
+  let capFilter = "all";
   let searchQ = "";
   let currentItem = null;
   const thumbCache = new Map();
   const videoBlobCache = new Map();
+
+  function loadUsedCaps() {
+    try { return new Set(JSON.parse(localStorage.getItem(USED_CAP_STORAGE) || "[]")); }
+    catch { return new Set(); }
+  }
+  function saveUsedCaps(set) {
+    try { localStorage.setItem(USED_CAP_STORAGE, JSON.stringify([...set])); } catch {}
+  }
+
+  const KEYWORD_CAPTIONS = [
+    {
+      id: "c01",
+      num: "01",
+      title: "No-Ladder Shortcut",
+      band: "short",
+      words: 39,
+      cta: "line1",
+      dmSend: true,
+      lever: "DM-Send + Comments",
+      caption: "Comment CHRISTMAS for the link to skip ladders and tangled christmas lights this year. One mini projector and your phone run 3D christmas projection on any wall, window, or house in 2 minutes. Send this to whoever hates decorating.\n\n#christmaslights #christmasprojector #projectionmapping #christmasdecor",
+      alt: "Animated 3D christmas projection lighting up a dark surface using one mini projector and a smartphone with no ladders or tangled wires.",
+      ocr: "skip ladders and tangled christmas lights in 2 mins",
+      keywords: "christmas lights, mini projector, 3D christmas projection, no ladder"
+    },
+    {
+      id: "c02",
+      num: "02",
+      title: "Drawer Mini-Projector Revival",
+      band: "mid",
+      words: 56,
+      cta: "end",
+      dmSend: false,
+      lever: "Save + Utility",
+      caption: "If you already own a mini projector collecting dust from movie night, pull it out for a diy christmas light show tonight.\n\nLightSpell works with any projector over HDMI or wireless with no laptop. Outline walls, windows, or house exteriors on your phone and pick from 94+ built-in 3D loops. Comment CHRISTMAS for the link.\n\n#miniprojector #christmasprojector #projectionmapping #christmasdiy",
+      alt: "Everyday mini projector connected to a phone running a diy christmas light show with built-in 3D holiday projection loops.",
+      ocr: "if you already own a mini projector, try this tonight",
+      keywords: "mini projector, diy christmas light show, HDMI or wireless, no laptop"
+    },
+    {
+      id: "c03",
+      num: "03",
+      title: "\"Not AI\" Real 3D Proof",
+      band: "short",
+      words: 36,
+      cta: "end",
+      dmSend: false,
+      lever: "Loop + Comments",
+      caption: "People keep asking if this 3D christmas projection is AI. Real christmas projection mapping from a phone and regular mini projector stays locked to the exact edges on any dark surface. Comment CHRISTMAS for the link.\n\n#christmasprojectionmapping #projectionmapping #videomapping #lightspell",
+      alt: "Real 3D christmas projection mapping displayed cleanly inside exact surface edges from a smartphone and mini projector.",
+      ocr: "not AI, real 3D christmas projection mapping",
+      keywords: "3D christmas projection, christmas projection mapping, not AI, mini projector"
+    },
+    {
+      id: "c04",
+      num: "04",
+      title: "Cozy After-Dark Mood",
+      band: "short",
+      words: 33,
+      cta: "line1",
+      dmSend: false,
+      lever: "Save + Loop",
+      caption: "Want cozy christmas projector vibes after dark? Comment CHRISTMAS for the link.\n\nPoint any mini projector at a wall, window, or house and play warm 3D holiday projection loops straight from your phone.\n\n#cozychristmas #christmasdecor #miniprojector #projectionmapping",
+      alt: "Warm cozy christmas projector scene glowing after dark across a mapped surface straight from a mobile phone.",
+      ocr: "cozy christmas projector vibes in 2 mins",
+      keywords: "cozy christmas, christmas projector, mini projector, holiday projection"
+    },
+    {
+      id: "c05",
+      num: "05",
+      title: "2-Step No-Laptop How-To",
+      band: "mid",
+      words: 60,
+      cta: "end",
+      dmSend: false,
+      lever: "Save + Search",
+      caption: "How to do christmas projection mapping at home in 2 minutes with no laptop.\n\nPlug your iPhone, iPad, or Android into any mini projector over HDMI or wireless. Open LightSpell, drag the corners to fit your wall, window, or house, and tap any of the 94+ 3D Christmas loops. Save this for weekend decorating and comment CHRISTMAS for the link.\n\n#christmasdiy #projectionmapping #videomapping #christmasprojector",
+      alt: "Step-by-step christmas projection mapping at home setup showing a phone and mini projector running 3D holiday loops without a laptop.",
+      ocr: "how to do christmas projection mapping in 2 steps",
+      keywords: "christmas projection mapping, projection mapping at home, no laptop, how to"
+    },
+    {
+      id: "c06",
+      num: "06",
+      title: "Renter, Apartment & HOA Zero-Damage",
+      band: "mid",
+      words: 59,
+      cta: "line1",
+      dmSend: true,
+      lever: "DM-Send + Save",
+      caption: "Renting an apartment or stuck with strict HOA rules? Comment CHRISTMAS for the link.\n\nMost apartment christmas decor eats up closet space all year or leaves nail holes behind. This christmas projector app maps indoors or outdoors with zero nails, zero outdoor outlets, and zero storage bins in January. Send this to a friend who hates packing boxes away.\n\n#apartmentdecor #christmasdecor #holidaydecor #miniprojector",
+      alt: "Renter-friendly apartment christmas decor projected cleanly onto a dark surface with zero nails, outlets, or storage boxes.",
+      ocr: "zero nails, zero HOA drama, zero january storage bins",
+      keywords: "apartment christmas decor, renter friendly, HOA rules, christmas projector app"
+    },
+    {
+      id: "c07",
+      num: "07",
+      title: "Weekend Flex + Partner DM Ping",
+      band: "short",
+      words: 38,
+      cta: "end",
+      dmSend: true,
+      lever: "DM-Send",
+      caption: "Everyone thinks this christmas light show took all weekend. Really it's one mini projector and your phone mapping whatever surface you point it at in 2 minutes. Send this to your partner and comment CHRISTMAS for the link.\n\n#christmaslights #christmasprojectionmapping #holidaydecor #lightspell",
+      alt: "Glowing christmas light show mapped onto a dark surface in two minutes using one mini projector and the LightSpell phone app.",
+      ocr: "looks like all weekend, took 2 mins from my phone",
+      keywords: "christmas light show, mini projector, in 2 minutes, partner share"
+    },
+    {
+      id: "c08",
+      num: "08",
+      title: "94+ Built-In Loops vs $300 Software",
+      band: "mid",
+      words: 67,
+      cta: "end",
+      dmSend: false,
+      lever: "Search + Utility",
+      caption: "Desktop projection mapping software costs $300+ and still leaves you hunting down christmas projector videos one pack at a time.\n\nLightSpell puts a full projection mapping app on iPhone, iPad, or Android with 94+ built-in 3D holiday loops already inside. Point any mini projector at an indoor wall, front window, or house, drag the corners in 2 steps, and hit play. Comment CHRISTMAS for the link.\n\n#projectionmapping #christmasprojectionmapping #christmasprojector #lightspell",
+      alt: "Mobile projection mapping app on iPhone and Android playing built-in 3D christmas projector videos without desktop software.",
+      ocr: "skip $300 desktop mapping software and per-pack video fees",
+      keywords: "projection mapping software, christmas projector videos, projection mapping app"
+    },
+    {
+      id: "c09",
+      num: "09",
+      title: "Kids & Family Holiday Magic",
+      band: "short",
+      words: 37,
+      cta: "line1",
+      dmSend: true,
+      lever: "DM-Send (Parents)",
+      caption: "Need a christmas projector trick the kids won't stop watching? Comment CHRISTMAS for the link.\n\nRun 94+ animated 3D christmas projection loops onto walls, windows, or outside surfaces straight from your phone. Send this to another parent.\n\n#christmasprojector #cozychristmas #christmasdecor #holidaydecor",
+      alt: "Animated 3D christmas projector holiday loop lighting up a dark surface for family Christmas magic from a smartphone.",
+      ocr: "christmas projector trick that keeps kids glued all night",
+      keywords: "christmas projector, 3D christmas projection loops, family kids magic"
+    },
+    {
+      id: "c10",
+      num: "10",
+      title: "Quiet Seamless Loop Mood",
+      band: "short",
+      words: 32,
+      cta: "end",
+      dmSend: false,
+      lever: "Watch-Time Loop",
+      caption: "Sometimes a quiet 3D christmas projection loop beats every loud decoration in the store. One mini projector and your phone cover any dark wall, window, or house. Comment CHRISTMAS for the link.\n\n#cozychristmas #christmasprojectionmapping #miniprojector #lightspell",
+      alt: "Seamless 3D christmas projection loop softly illuminating a dark holiday surface using a mini projector and phone.",
+      ocr: "quiet 3D christmas projection loop from one phone",
+      keywords: "3D christmas projection loop, mini projector, cozy christmas"
+    },
+    {
+      id: "c11",
+      num: "11",
+      title: "Mid-Dec Last-Minute 2-Min Save",
+      band: "mid",
+      words: 60,
+      cta: "line1",
+      dmSend: true,
+      lever: "DM-Send + Urgency",
+      caption: "Still haven't put up christmas lights and the holidays are right here? Comment CHRISTMAS for the link.\n\nSkip the freezing weather, broken bulbs, and tangled cords. Connect your iPhone or Android to any mini projector, trace any surface indoors or out in 2 steps, and launch a full christmas light show tonight. Send this to whoever procrastinates decorating every year.\n\n#christmaslights #christmasdiy #miniprojector #christmasdecor",
+      alt: "Fast last-minute christmas lights projection mapping setup running an animated holiday light show from a phone and mini projector.",
+      ocr: "still no christmas lights up? try this 2-min setup",
+      keywords: "christmas lights, christmas light show, mini projector, last minute"
+    },
+    {
+      id: "c12",
+      num: "12",
+      title: "Cheap Projector Reality Check",
+      band: "short",
+      words: 37,
+      cta: "end",
+      dmSend: false,
+      lever: "Utility + Comments",
+      caption: "You don't need a $2,000 laser rig for christmas projection mapping at home. Any cheap mini projector plugged into your phone runs 3D holiday visuals on any wall, window, or house. Comment CHRISTMAS for the link.\n\n#miniprojector #videomapping #christmasprojector #projectionmapping",
+      alt: "Budget mini projector running real 3D christmas projection mapping at home directly from a connected smartphone.",
+      ocr: "any cheap mini projector + phone = christmas light show",
+      keywords: "christmas projection mapping at home, cheap mini projector, budget"
+    },
+    {
+      id: "c13",
+      num: "13",
+      title: "Exact-Edge 3D Masking (Zero Spill)",
+      band: "mid",
+      words: 58,
+      cta: "end",
+      dmSend: false,
+      lever: "Save + Search",
+      caption: "Regular holiday projector lights splash a sloppy rectangle everywhere. That's why projection mapping looks like a real 3D optical illusion instead.\n\nInside LightSpell, you drag 4 corners on your phone so the animation only lights up the exact edges you pick. Zero laptop, works with any mini projector, and comes with 94+ loops. Comment CHRISTMAS for the link.\n\n#projectionmapping #videomapping #christmasdiy #lightspell",
+      alt: "Clean 3D optical illusion projection mapping masked to exact surface boundaries using the LightSpell mobile app and a mini projector.",
+      ocr: "why projection mapping looks 3D (zero messy light spill)",
+      keywords: "holiday projector, projection mapping, 3D optical illusion, mini projector"
+    },
+    {
+      id: "c14",
+      num: "14",
+      title: "7-Day Free Trial App Discovery",
+      band: "short",
+      words: 38,
+      cta: "line1",
+      dmSend: false,
+      lever: "Search + App Installs",
+      caption: "Looking for a projection mapping app for iPhone or Android? Comment CHRISTMAS for the link.\n\nLightSpell gives you a 7-day free trial and 94+ 3D christmas projector loops for any wall, window, or house, no laptop needed.\n\n#projectionmapping #christmasprojector #holidaydecor #lightspell",
+      alt: "LightSpell christmas projector and projection mapping app for iPhone and Android displaying 3D holiday animations with no laptop.",
+      ocr: "projection mapping app for iphone and android (7-day trial)",
+      keywords: "projection mapping app, iPhone or Android, 7-day free trial, christmas projector"
+    },
+    {
+      id: "c15",
+      num: "15",
+      title: "Unplug One Cord in January",
+      band: "mid",
+      words: 63,
+      cta: "end",
+      dmSend: true,
+      lever: "DM-Send + Relatability",
+      caption: "January takedown is the worst part of christmas decor. Packing tangled cords and giant plastic tubs back into storage ruins the whole vibe.\n\nWith christmas projection mapping on your phone, you run 3D holiday visuals indoors or outside all month, then unplug one cord when the season ends. Send this to whoever always gets stuck cleaning up and comment CHRISTMAS for the link.\n\n#christmasdecor #christmaslights #miniprojector #christmasprojectionmapping",
+      alt: "Easy christmas decor created with smartphone christmas projection mapping that packs away by unplugging a single mini projector cord.",
+      ocr: "january takedown = unplug 1 cord and you're done",
+      keywords: "christmas decor, christmas projection mapping, january takedown, unplug one cord"
+    }
+  ];
+
+  const MANYCHAT_QUICK = [
+    { label: "Global Bio Link", value: "https://lightspell.app" },
+    { label: "Global iOS App Store", value: "https://apps.apple.com/app/id6842616167" },
+    { label: "ManyChat DM #1 (No URL)", value: "hey! glad you liked the christmas projection reel. quick one so I send the right store link, are you on iPhone/iPad or Android?" },
+    { label: "ManyChat DM #2 (iOS Link)", value: "here you go! grab LightSpell on iPhone/iPad here (7-day free trial, works with any mini projector over HDMI or AirPlay): https://apps.apple.com/app/id6842616167" }
+  ];
 
   const b64ToBytes = (b64) => {
     const bin = atob(b64);
@@ -179,6 +409,7 @@
 
   const GROUPS = [
     ["all", "All"],
+    ["captions", "Keyword Captions"],
     ["cozy", "Cozy 30s"],
     ["cozy_tt", "Cozy TT/YT"],
     ["split", "Split-Screen"],
@@ -194,10 +425,11 @@
 
   function renderApp() {
     const items = catalog.items || [];
-    $("#vaultCount").textContent = `${items.length} reels · encrypted`;
+    $("#vaultCount").textContent = `${items.length} reels · 15 captions · encrypted`;
     const tabsEl = $("#tabs");
     tabsEl.innerHTML = GROUPS.map(([id, label]) => {
       if (id === "igkit") return `<button type="button" class="tab ${activeTab === id ? "active" : ""}" data-tab="igkit">IG Profile Kit</button>`;
+      if (id === "captions") return `<button type="button" class="tab ${activeTab === id ? "active" : ""}" data-tab="captions">Keyword Captions (${KEYWORD_CAPTIONS.length})</button>`;
       const n = id === "all" ? items.length : items.filter((x) => x.group === id).length;
       return `<button type="button" class="tab ${activeTab === id ? "active" : ""}" data-tab="${id}">${label} (${n})</button>`;
     }).join("");
@@ -330,7 +562,171 @@
     }
   }
 
+  function escHtml(str) {
+    return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function renderCaptions(grid) {
+    const used = loadUsedCaps();
+    const filtered = KEYWORD_CAPTIONS.filter((c) => {
+      if (capFilter === "dm" && !c.dmSend) return false;
+      if (capFilter === "short" && c.band !== "short") return false;
+      if (capFilter === "mid" && c.band !== "mid") return false;
+      if (capFilter === "line1" && c.cta !== "line1") return false;
+      if (capFilter === "unused" && used.has(c.id)) return false;
+      if (searchQ) {
+        const hay = `${c.num} ${c.title} ${c.lever} ${c.caption} ${c.alt} ${c.ocr} ${c.keywords}`.toLowerCase();
+        if (!hay.includes(searchQ)) return false;
+      }
+      return true;
+    });
+
+    const unusedCount = KEYWORD_CAPTIONS.length - used.size;
+    const filters = [
+      ["all", `All (${KEYWORD_CAPTIONS.length})`],
+      ["unused", `Unused (${unusedCount})`],
+      ["dm", `DM-Send (${KEYWORD_CAPTIONS.filter((c) => c.dmSend).length})`],
+      ["short", `Short 32-39w (${KEYWORD_CAPTIONS.filter((c) => c.band === "short").length})`],
+      ["mid", `Mid 56-67w (${KEYWORD_CAPTIONS.filter((c) => c.band === "mid").length})`],
+      ["line1", `Line-1 CTA (${KEYWORD_CAPTIONS.filter((c) => c.cta === "line1").length})`],
+    ];
+
+    grid.innerHTML = `
+      <div class="cap-section">
+        <div class="cap-toolbar">
+          <div class="cap-toolbar-top">
+            <div>
+              <h2 class="cap-toolbar-title">15 Universal Christmas Keyword Captions</h2>
+              <p class="cap-toolbar-sub">Works on every LightSpell Christmas Reel · First-125c IG SEO · 4 unique tags · Comment CHRISTMAS for link · ${unusedCount} unused</p>
+            </div>
+            <div class="cap-toolbar-actions">
+              <button type="button" id="copyNextCapBtn" class="btn-primary" style="padding:9px 14px;min-height:38px;font-size:13px;">Copy Next Unused</button>
+              ${used.size ? `<button type="button" id="resetUsedBtn" class="btn-ghost">Reset Used (${used.size})</button>` : ""}
+            </div>
+          </div>
+          <div class="cap-filters">
+            ${filters.map(([fid, flabel]) => `<button type="button" class="cap-chip ${capFilter === fid ? "active" : ""}" data-cap-filter="${fid}">${flabel}</button>`).join("")}
+          </div>
+          <div class="cap-quick-bar">
+            ${MANYCHAT_QUICK.map((q, i) => `
+              <div class="cap-quick-card">
+                <div class="kit-head">
+                  <span class="kit-label">${escHtml(q.label)}</span>
+                  <button type="button" class="btn-mini" data-quick-idx="${i}">Copy</button>
+                </div>
+                <p class="cap-quick-val">${escHtml(q.value)}</p>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="cap-grid">
+          ${filtered.length ? filtered.map((c) => {
+            const isUsed = used.has(c.id);
+            return `
+              <article class="cap-card ${isUsed ? "used" : ""}" data-cap-id="${c.id}">
+                <div class="cap-card-head">
+                  <div class="cap-card-title-wrap">
+                    <div class="cap-num-row">
+                      <span class="cap-num">#${c.num}</span>
+                      <span class="cap-tag ${c.dmSend ? "dm" : ""}">${escHtml(c.lever)}</span>
+                      <span class="cap-tag ${c.cta === "line1" ? "line1" : ""}">${c.words}w · ${c.cta === "line1" ? "Line-1 CTA" : "End CTA"}</span>
+                    </div>
+                    <h3 class="cap-title">${escHtml(c.title)}</h3>
+                  </div>
+                  <button type="button" class="cap-used-btn ${isUsed ? "active" : ""}" data-toggle-used="${c.id}">${isUsed ? "Used ✓" : "Mark Used"}</button>
+                </div>
+                <p class="cap-body">${escHtml(c.caption)}</p>
+                <div class="cap-meta-block">
+                  <div class="cap-meta-row">
+                    <p class="cap-meta-text"><strong>0-3s Hook:</strong> ${escHtml(c.ocr)}</p>
+                    <button type="button" class="btn-mini" data-copy-ocr="${c.id}">Copy</button>
+                  </div>
+                  <div class="cap-meta-row">
+                    <p class="cap-meta-text"><strong>Alt Text:</strong> ${escHtml(c.alt)}</p>
+                    <button type="button" class="btn-mini" data-copy-alt="${c.id}">Copy</button>
+                  </div>
+                </div>
+                <div class="cap-actions">
+                  <button type="button" class="btn-primary" data-copy-cap="${c.id}">Copy Caption + Tags</button>
+                </div>
+              </article>
+            `;
+          }).join("") : `<p style="color:var(--muted);grid-column:1/-1;text-align:center;padding:30px 0;">No captions match that filter.</p>`}
+        </div>
+      </div>
+    `;
+
+    grid.querySelectorAll("[data-cap-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        capFilter = btn.dataset.capFilter;
+        renderCaptions(grid);
+      });
+    });
+    grid.querySelectorAll("[data-quick-idx]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const q = MANYCHAT_QUICK[Number(btn.dataset.quickIdx)];
+        await copyText(q.value);
+        showToast("Copied " + q.label);
+      });
+    });
+    const nextBtn = $("#copyNextCapBtn");
+    if (nextBtn) {
+      nextBtn.addEventListener("click", async () => {
+        const pick = KEYWORD_CAPTIONS.find((c) => !used.has(c.id)) || KEYWORD_CAPTIONS[0];
+        await copyText(pick.caption);
+        used.add(pick.id);
+        saveUsedCaps(used);
+        showToast(`Copied #${pick.num} ${pick.title} (marked used)`);
+        renderCaptions(grid);
+      });
+    }
+    const resetBtn = $("#resetUsedBtn");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        saveUsedCaps(new Set());
+        showToast("Reset used captions");
+        renderCaptions(grid);
+      });
+    }
+    grid.querySelectorAll("[data-toggle-used]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.toggleUsed;
+        if (used.has(id)) used.delete(id); else used.add(id);
+        saveUsedCaps(used);
+        renderCaptions(grid);
+      });
+    });
+    grid.querySelectorAll("[data-copy-cap]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const c = KEYWORD_CAPTIONS.find((x) => x.id === btn.dataset.copyCap);
+        if (!c) return;
+        await copyText(c.caption);
+        btn.textContent = "Copied ✓";
+        showToast(`Copied #${c.num} caption`);
+        setTimeout(() => { btn.textContent = "Copy Caption + Tags"; }, 1600);
+      });
+    });
+    grid.querySelectorAll("[data-copy-ocr]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const c = KEYWORD_CAPTIONS.find((x) => x.id === btn.dataset.copyOcr);
+        if (!c) return;
+        await copyText(c.ocr);
+        showToast(`Copied #${c.num} 0-3s hook`);
+      });
+    });
+    grid.querySelectorAll("[data-copy-alt]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const c = KEYWORD_CAPTIONS.find((x) => x.id === btn.dataset.copyAlt);
+        if (!c) return;
+        await copyText(c.alt);
+        showToast(`Copied #${c.num} Alt Text`);
+      });
+    });
+  }
+
   function renderGrid() {
+    if (activeTab === "captions") { renderCaptions($("#grid")); return; }
     if (activeTab === "igkit") { renderIgKit($("#grid")); return; }
     const items = (catalog?.items || []).filter((it) => {
       if (activeTab !== "all" && it.group !== activeTab) return false;
