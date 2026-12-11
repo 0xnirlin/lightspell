@@ -409,6 +409,7 @@
 
   const GROUPS = [
     ["all", "All"],
+    ["painting", "Painting Loops"],
     ["tiles", "Tile Games"],
     ["captions", "Keyword Captions"],
     ["cozy", "Cozy 30s"],
@@ -476,6 +477,7 @@
   }
 
   function badgeClass(group) {
+    if (group === "painting") return "badge painting";
     if (group === "tiles") return "badge tiles";
     if (group === "cozy") return "badge cozy";
     if (group === "cozy_tt") return "badge cozytt";
